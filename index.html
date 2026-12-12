@@ -60,6 +60,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </style>
 <div id="top">
   <button class="ib" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="ib" id="musicBtn" aria-label="Music on or off"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.5a3 3 0 1 1-2-2.83V5l12-2.5v12a3 3 0 1 1-2-2.83V7.1l-8 1.7z"/></svg></button>
   <button class="ib" id="mute" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   <button class="ib" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 </div>
@@ -171,7 +172,7 @@ tr.me{background:rgba(255,201,60,.15)}
       <div><strong>Bolts</strong>Grab gold bolts to unlock new cars in the Garage.</div>
     </div>
     <div class="best" id="best"></div>
-    <div class="ver">Version 7</div>
+    <div class="ver">Version 8</div>
   </div>
 </div>
 <div class="ov" id="garage" hidden>
@@ -261,7 +262,7 @@ const ord=n=>n+(['th','st','nd','rd'][n]||'th');
 const MODELS_IDS=['speedster','muscle','rally','kart','supercar','monster','dragster','twin','spike','triple','blaster'];
 let save={bolts:0,car:'speedster',color:0,track:0,best:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('shadowsCars')||'{}'));if(!save.best)save.best=+localStorage.getItem('shadowsCarsBest')||0}catch(e){}
-if(!save.sel)save.sel='L1';if(!save.levels)save.levels={};if(!save.champ)save.champ={};
+if(!save.sel)save.sel='L1';if(!save.levels)save.levels={};if(!save.champ)save.champ={};if(save.music===undefined)save.music=true;
 if(!save.avatar||typeof save.avatar!=='object')save.avatar={name:'Iver',skin:1,hair:2,hairCol:1,eyes:0,mouth:1,hat:0,extra:0,shirt:'#e01b2f'};
 if(typeof save.car!=='string'||!MODELS_IDS.includes(save.car))save.car='speedster';
 const store=()=>{try{localStorage.setItem('shadowsCars',JSON.stringify(save))}catch(e){}};
@@ -280,7 +281,7 @@ const NBR=18,strips=[0,1].map(o=>{const S=32,c=document.createElement('canvas');
 /* ---------- sound (made in code) ---------- */
 let AC=null,MG,eng,engG,muted=false,NB;
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=muted?0:.6;MG.connect(AC.destination);
-  eng=AC.createOscillator();eng.type='sawtooth';const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=360;engG=AC.createGain();engG.gain.value=0;eng.connect(lp);lp.connect(engG);engG.connect(MG);eng.start();}catch(e){AC=null}}
+  eng=AC.createOscillator();eng.type='sawtooth';const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=360;engG=AC.createGain();engG.gain.value=0;eng.connect(lp);lp.connect(engG);engG.connect(MG);eng.start();musInit();}catch(e){AC=null}}
 function tone(f,d,type='square',v=.1,f2){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG);o.start(t);o.stop(t+d+.02)}
 function noise(d,v=.2,fq=1000){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
   const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='lowpass';f.frequency.setValueAtTime(fq,t);f.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MG);s.start(t);s.stop(t+d)}
@@ -743,7 +744,7 @@ function drawArch(rel){const h=5,L=proj(-RH-.4,0,rel),R=proj(RH+.4,0,rel),Lt=pro
 
 function txt(t,x,y,size,col,lw=5){ctx.font=size;ctx.lineWidth=lw;ctx.strokeStyle='#000';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
 function drawHUD(){ctx.textBaseline='middle';
-  const x0=16,x1=W-176,y=30;ctx.fillStyle='rgba(0,0,0,.55)';rr(x0-6,y-12,x1-x0+12,24,12);ctx.fill();ctx.fillStyle='rgba(255,255,255,.12)';rr(x0,y-4,x1-x0,8,4);ctx.fill();
+  const x0=16,x1=W-228,y=30;ctx.fillStyle='rgba(0,0,0,.55)';rr(x0-6,y-12,x1-x0+12,24,12);ctx.fill();ctx.fillStyle='rgba(255,255,255,.12)';rr(x0,y-4,x1-x0,8,4);ctx.fill();
   ctx.fillStyle='#e01b2f';rr(x0,y-4,(x1-x0)*clamp(P/RACE,0,1),8,4);ctx.fill();
   const bx=x0+(x1-x0)*BOSS_AT;if(!bossDone&&LV.boss>0){ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.moveTo(bx-7,y-4);ctx.lineTo(bx-7,y-14);ctx.lineTo(bx-3,y-9);ctx.lineTo(bx,y-15);ctx.lineTo(bx+3,y-9);ctx.lineTo(bx+7,y-14);ctx.lineTo(bx+7,y-4);ctx.fill()}
   for(let i=0;i<4;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)&1?'#fff':'#000';ctx.fillRect(x1-4+i*4,y-8+j*8,4,8)}
@@ -790,8 +791,53 @@ function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.save();if(shake>.3)ctx.t
   if(boostT>0)drawSpeedLines();
   ctx.restore();if(state!=='menu')drawHUD()}
 
+/* ---------- music (made in code, original tunes) ---------- */
+let MUS=null,musTimer=null,musNext=0,musStep=0,musMode='';
+const SCALE=[0,2,3,5,7,8,10],PROG=[[0,[0,3,7]],[8,[0,4,7]],[3,[0,4,7]],[10,[0,4,7]]];
+const ROOTS=[110,73.42,82.41,98,65.41];
+const songs={};
+function song(ti){if(songs[ti])return songs[ti];let a=ti*977+13;const R=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const mel=[];let prev=7;
+  for(let bar=0;bar<4;bar++){const [cr,ch]=PROG[bar];for(let s=0;s<16;s++){const on=s%2===0?R()<.6:R()<.15;
+    if(!on||s===15){mel.push(null);continue}
+    let n;if(R()<.7)n=cr+ch[R()*3|0];else{const i=SCALE.indexOf(((prev%12)+12)%12);n=SCALE[(Math.max(0,i)+(R()<.5?1:6))%7]}
+    while(n<prev-7)n+=12;while(n>prev+7)n-=12;n=Math.max(0,Math.min(19,n));prev=n;mel.push({n,len:1+(R()*3|0)})}}
+  return songs[ti]={root:ROOTS[ti]||110,mel,arp:R()<.5?[0,1,2,1]:[0,1,2,3]}}
+const hz=(root,semi)=>root*Math.pow(2,semi/12);
+function mnote(f,t,d,type,v,cut){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+d);
+  if(cut){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl);fl.connect(g)}else o.connect(g);g.connect(MUS);o.start(t);o.stop(t+d+.03)}
+function mkick(t,v=.55){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(g);g.connect(MUS);o.start(t);o.stop(t+.3)}
+function mnoise(t,d,v,type,fq){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type=type;f.frequency.value=fq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MUS);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+function musWant(){if(!AC||!MUS||!save.music||muted||document.hidden||state.startsWith('paused'))return'';
+  if(state==='race')return boss&&(boss.state==='fight'||boss.state==='enter')?'boss':'race';
+  if(state==='countdown')return'';return'menu'}
+function musPlay(step,t,mode){const sg=song(mode==='menu'?0:TRACKS.indexOf(TH)),bar=(step>>4)%4,s=step%16,[cr,ch]=PROG[bar],R0=sg.root,sd=musDur(mode);
+  if(mode==='menu'){
+    if(s%8===0)mnote(hz(R0,cr),t,sd*7,'sawtooth',.16,420);
+    if(s%2===0)mnote(hz(R0*2,cr+ch[sg.arp[(s/2)%4]%3]+(s%8>=4?12:0)),t,sd*1.6,'triangle',.07);
+    if(s%4===2)mnoise(t,.04,.05,'highpass',7000);
+    const m=sg.mel[step%64];if(m&&s%4===0)mnote(hz(R0*4,m.n),t,sd*m.len*1.5,'triangle',.06);return}
+  const bossy=mode==='boss';
+  // drums
+  if(s%4===0)mkick(t,bossy?.6:.5);if(bossy&&(s===7||s===14))mkick(t,.4);
+  if(s===4||s===12){mnoise(t,.16,.24,'bandpass',1800);mnote(190,t,.08,'triangle',.12)}
+  if(bossy||s%2===1)mnoise(t,s%4===2?.09:.035,s%2?.07:.04,'highpass',7500);
+  // bass: driving 8ths with octave pops
+  if(s%2===0)mnote(hz(R0,cr+(s%4===2?12:0)),t,sd*1.8,'sawtooth',.2,bossy?900:650);
+  // arp
+  const ai=sg.arp[s%4]%3,oct=sg.arp[s%4]===3?12:0;mnote(hz(R0*4,cr+ch[ai]+oct+(bossy?12:0)),t,sd*.9,'square',bossy?.045:.04,3200);
+  // lead melody
+  const m=sg.mel[step%64];if(m&&((step>>6)%2===1||bossy))mnote(hz(R0*4,m.n),t,sd*m.len*1.1,bossy?'sawtooth':'square',.075,bossy?2600:2200)}
+const musDur=mode=>60/(mode==='menu'?112:mode==='boss'?168:152)/4;
+function musTick(){const want=musWant();if(want!==musMode){musMode=want;musStep=0;musNext=AC.currentTime+.06}
+  if(!musMode)return;while(musNext<AC.currentTime+.15){musPlay(musStep,musNext,musMode);musNext+=musDur(musMode);musStep++}}
+function musInit(){if(!AC||MUS)return;try{MUS=AC.createGain();MUS.gain.value=.3;MUS.connect(MG);if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}musTimer=setInterval(musTick,25)}catch(e){}}
+function musBtn(){$('musicBtn').style.opacity=save.music?1:.45;$('musicBtn').setAttribute('aria-pressed',!!save.music)}
+$('musicBtn').onclick=()=>{initAudio();save.music=!save.music;store();musBtn()};musBtn();
+addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})},true);
+
 /* ---------- drivers: avatars, podium, standings, leaderboard ---------- */
-const APP_VER=7;
+const APP_VER=8;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SKIN=['#ffe0c4','#f7c9a0','#e0a878','#c68650','#9a5f34','#6b3f22'];
 const HAIRCOL=['#1d1410','#5a3519','#c8892c','#f2d36b','#c8431f','#2a7bff','#25b46e','#ff5ab4','#f2f2f2','#8f3fff'];
@@ -910,7 +956,7 @@ window.__icon=(c,size,mask)=>{c.width=c.height=size;ctx=c.getContext('2d');const
   ctx.fillStyle='#050003';ctx.beginPath();ctx.moveTo(0,z*.57);[[.08,.42],[.16,.5],[.27,.34],[.38,.5],[.5,.38],[.62,.51],[.74,.36],[.86,.49],[.95,.4],[1,.47]].forEach(([x,y])=>ctx.lineTo(x*z,y*z));ctx.lineTo(z,z*.57);ctx.fill();
   let y=z*.56;for(let r=0;r<9;r++){const h=z*(.028+r*.012);ctx.drawImage(strips[r&1],-h*.5,y,NBR*h*1.2,h);y+=h*.62}
   const s=z*(mask?.17:.215);drawCar(z/2,z*(mask?.72:.75),s,'#17161d','#e01b2f',{m:'speedster',flame:true,boost:.25,ph:0});ctx=MAIN};
-window.__sc={get RACE(){return RACE},get LVN(){return LVN},get lane(){return player.lane},get flip(){return player.flipT},get parts(){return parts.length},get fps(){return fps},get state(){return state},start,steer,jump,tapeShot,fireShot,useBoost,get P(){return P},set P(v){P=v},setBoost(v){boost=v},get boss(){return boss},setTrack(i){save.track=i;TH=TRACKS[i]},get bolts(){return save.bolts},setBolts(v){save.bolts=v}};
+window.__sc={get mus(){return musMode},probe(){if(!MUS)return null;const an=AC.createAnalyser();an.fftSize=2048;MUS.connect(an);const m=AC.createAnalyser();m.fftSize=2048;MG.connect(m);window.__an=[an,m];return true},level(){const out=[];for(const an of window.__an){const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);let pk=0,ss=0;for(const v of a){pk=Math.max(pk,Math.abs(v));ss+=v*v}out.push([+pk.toFixed(3),+Math.sqrt(ss/a.length).toFixed(3)])}return out},get RACE(){return RACE},get LVN(){return LVN},get lane(){return player.lane},get flip(){return player.flipT},get parts(){return parts.length},get fps(){return fps},get state(){return state},start,steer,jump,tapeShot,fireShot,useBoost,get P(){return P},set P(v){P=v},setBoost(v){boost=v},get boss(){return boss},setTrack(i){save.track=i;TH=TRACKS[i]},get bolts(){return save.bolts},setBolts(v){save.bolts=v}};
 }
 </script>
 <script>
