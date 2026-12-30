@@ -60,33 +60,71 @@ function addExhaust(grp,list,mats){const fl=[];for(const [x,y,z] of list){const 
     const hole=new THREE.Mesh(new THREE.CircleGeometry(.04,12),darkMat());hole.position.set(x,y,z-.125);hole.rotation.y=Math.PI;grp.add(hole);
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,color:C(0xffffff,2.2),blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));s.position.set(x,y,z-.2);grp.add(s);fl.push(s)}return fl}
 function tailMats(){return{tail:basic(0xff1208,1),ring:basic(0xff5a10,1),glow:new THREE.SpriteMaterial({map:dotTex,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false})}}
-function heroSupercar(c,a,o){const body=new THREE.Group(),wh=[];const P=paintMat(c),Ac=paintMat(a);
-  const sh=new THREE.Shape([[0,.15],[0,.6],[.1,.67],[1.15,.73],[1.32,.74],[2.15,.63],[2.62,.5],[2.84,.4],[2.88,.24],[2.78,.13],[.12,.12]].map(([u,v])=>new THREE.Vector2(u,v)));
-  const bg=new THREE.ExtrudeGeometry(sh,{depth:1.76,bevelEnabled:false});bg.rotateY(-Math.PI/2);bg.translate(.88,0,0);
-  body.add(new THREE.Mesh(bg,P));
+// ---- sculpted body: loft through cross-sections (rear z=0 -> nose) ----
+function loft(st,ring,closeEnds=true){const R=st.map(ring),n=R[0].length,p=[];let cx=0,cy=0,cz=0,k=0;
+  for(const r of R)for(const q of r){cx+=q[0];cy+=q[1];cz+=q[2];k++}cx/=k;cy/=k;cz/=k;
+  const tri=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    if(nx*nx+ny*ny+nz*nz<1e-12)return;const mx=(a[0]+b[0]+c[0])/3-cx,my=(a[1]+b[1]+c[1])/3-cy,mz=(a[2]+b[2]+c[2])/3-cz;
+    if(nx*mx+ny*my+nz*mz<0)p.push(...a,...c,...b);else p.push(...a,...b,...c)};
+  for(let s=0;s<R.length-1;s++)for(let i=0;i<n;i++){const j=(i+1)%n,a=R[s][i],b=R[s][j],c=R[s+1][j],d=R[s+1][i];tri(a,b,c);tri(a,c,d)}
+  if(closeEnds)for(const r of[R[0],R[R.length-1]]){const m=[0,0,0];for(const q of r){m[0]+=q[0]/n;m[1]+=q[1]/n;m[2]+=q[2]/n}for(let i=0;i<n;i++)tri(m,r[i],r[(i+1)%n])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g}
+// body stations: z, bottom half-width, shoulder half-width, shoulder y, deck half-width, deck y, bottom y
+const HB=[[0,.93,.99,.5,.8,.64,.15],[.06,.99,1.06,.52,.84,.67,.13],[.98,1.0,1.07,.53,.85,.72,.13],[1.12,.94,.98,.52,.8,.735,.13],[1.55,.9,.93,.5,.77,.72,.13],
+  [1.9,.92,.96,.49,.77,.66,.13],[2.05,.97,1.02,.48,.79,.62,.13],[2.5,.97,1.02,.43,.76,.5,.14],[2.74,.9,.94,.35,.7,.39,.15],[2.88,.82,.84,.25,.62,.29,.17],[2.92,.74,.75,.21,.55,.24,.19]];
+const hbAt=(z,i)=>{for(let s=0;s<HB.length-1;s++){const a=HB[s],b=HB[s+1];if(z<=b[0]){const t=Math.max(0,(z-a[0])/(b[0]-a[0]));return a[i]+(b[i]-a[i])*t}}return HB[HB.length-1][i]};
+function heroSupercar(c,a,o){const body=new THREE.Group(),wh=[];const P=paintMat(c),Ac=paintMat(a),D=darkMat();
   const add=(g,m)=>{const q=new THREE.Mesh(g,m);body.add(q);return q};
-  for(const s of[-1,1]){add(tbox(s>0?.86:-1.06,s>0?1.06:-.86,.38,.68,.08,1.08,.04,.08,.12),P);add(tbox(s>0?.84:-1.0,s>0?1.0:-.84,.36,.58,1.86,2.5,.04,.06,.1),P);
-    add(tbox(s>0?.85:-1.07,s>0?1.07:-.85,.44,.47,.1,2.4),Ac);
-    add(tbox(s>0?.9:-1.16,s>0?1.16:-.9,.84,.95,1.92,2.04,.02),P);const mg=add(new THREE.PlaneGeometry(.2,.08),glassMat());mg.position.set(s*1.03,.895,1.915);mg.rotation.y=Math.PI}
-  add(tbox(-.66,.66,.72,1.1,1.15,2.18,.17,.34,.3),glassMat());add(tbox(-.5,.5,1.08,1.125,1.5,1.88,.03),P);
-  // exposed engine bay with teal intakes under black louvres
-  add(tbox(-.64,.64,.64,.71,.16,1.04),darkMat());
+  add(loft(HB,([z,wb,ws,ys,wt,yt,yb])=>[[-wb,yb,z],[-ws,ys,z],[-wt,yt,z],[wt,yt,z],[ws,ys,z],[wb,yb,z]]),P);
+  // black sills between the arches + rocker under the doors
+  for(const s of[-1,1])add(loft([[1.02,0],[1.5,0],[1.95,0]].map(([z])=>[z]),([z])=>{const w=hbAt(z,1)+.012;return[[s*(w-.06),.12,z],[s*w,.15,z],[s*w,.27,z],[s*(w-.04),.27,z]]}),D);
+  // canopy: raked glass with body-colour roof and pillars
+  const CAB=[[1.1,.66,.47,1.04],[1.3,.7,.52,1.11],[1.62,.71,.52,1.11],[1.86,.71,.5,1.02],[2.35,.72,.64,.6]];
+  const glass=M('glass2',()=>new THREE.MeshPhysicalMaterial({color:0x121a2c,roughness:.06,metalness:.15,clearcoat:1,envMapIntensity:1.3,flatShading:true}));
+  add(loft(CAB,([z,wb,wt,yt])=>{const yb=hbAt(z,5)-.02;return[[-wb,yb,z],[-wt,yt,z],[wt,yt,z],[wb,yb,z]]}),glass);
+  add(loft([[1.27,.53,1.115],[1.62,.535,1.115],[1.84,.51,1.03]],([z,w,y])=>[[-w,y,z],[-w*.9,y+.018,z],[w*.9,y+.018,z],[w,y,z]]),P);
+  for(const s of[-1,1]){add(loft([[1.86,0],[2.36,0]].map(([z])=>[z]),([z])=>{const t=(z-1.86)/.5,y=1.02+(.6-1.02)*t+.005,w=(.5+(.64-.5)*t)+.005;const wb=.71+.01*t;return[[s*w,y,z],[s*(w+.03),y+.012,z],[s*(wb*.98),y-.04,z],[s*(w-.02),y-.01,z]]}),P);
+    // rear quarter (sail) panel
+    add(loft([[1.08,0],[1.32,0]].map(([z])=>[z]),([z])=>{const t=(z-1.08)/.24;const y=.73+(1.1-.73)*t;return[[s*.6,.72,z],[s*.66,.72,z],[s*(.48+.04*t),y,z],[s*(.42+.06*t),y,z]]}),P)}
+  // side mirrors on stalks
+  for(const s of[-1,1]){const st=add(new THREE.BoxGeometry(.12,.025,.04),D);st.position.set(s*.78,.7,2.02);const mh=add(tbox(-.07,.07,-.045,.045,-.06,.04,.01,.01,.02),P);mh.position.set(s*.88,.72,2.02);
+    const mg=add(new THREE.PlaneGeometry(.12,.07),glass);mg.position.set(s*.88,.72,1.955);mg.rotation.y=Math.PI}
+  // side intakes ahead of the rear wheels, with strakes
+  for(const s of[-1,1]){const z0=1.0,z1=1.42;const w0=hbAt(z0,2)+.004,w1=hbAt(z1,2)+.004;
+    add(loft([[z0,w0],[z1,w1]],([z,w])=>[[s*(w-.02),.3,z],[s*w,.3,z],[s*w,.47,z],[s*(w-.02),.47,z]]),D);
+    for(const y of[.35,.4,.45])add(tbox(s>0?w0-.005:-w0-.015,s>0?w0+.015:-w0+.005,y,y+.012,z0+.02,z1-.02),P)}
+  // racing stripes following the body side
+  const stripe=(s,t0,t1,m)=>add(loft(HB.slice(1,10),([z,wb,ws,ys,wt,yt,yb])=>{const q=t=>[s*(wb+(ws-wb)*t+.006),yb+(ys-yb)*t,z];return[q(t0),q(t1),[q(t1)[0]-s*.004,q(t1)[1],z],[q(t0)[0]-s*.004,q(t0)[1],z]]},false),m);
+  for(const s of[-1,1]){stripe(s,.74,.84,Ac);stripe(s,.88,.92,M('stripeO',()=>basic(0xff8a2a,1.0)))}
+  // deck stripes over the nose
+  for(const x of[-.16,.16])add(loft(HB.slice(5,10),([z,wb,ws,ys,wt,yt])=>[[x-.07,yt+.004,z],[x+.07,yt+.004,z],[x+.07,yt+.001,z],[x-.07,yt+.001,z]],false),Ac);
+  // pop-up headlight covers, nose slot, indicators
+  for(const s of[-1,1]){const z0=2.42,z1=2.68;add(tbox(s>0?.36:-.7,s>0?.7:-.36,hbAt(z1,5)+.004,hbAt(z0,5)+.03,z0,z1,.02,0,.03),P);
+    const ind=add(new THREE.PlaneGeometry(.16,.04),M('amber',()=>basic(0xffa020,1.6)));ind.position.set(s*.6,.24,2.885);ind.rotation.x=-.3;
+    const hl=add(new THREE.PlaneGeometry(.18,.045),M('hlw',()=>basic(0xfff2dc,2.2)));hl.position.set(s*.4,.27,2.895);hl.rotation.x=-.3}
+  add(tbox(-.5,.5,.18,.215,2.86,2.93),D);
+  // arch trims
+  const archM=M('arch',()=>new THREE.MeshStandardMaterial({color:0x0a0a0d,roughness:.8,side:THREE.DoubleSide}));
+  for(const [z,r] of[[.56,.35],[2.2,.32]])for(const s of[-1,1]){const g=new THREE.RingGeometry(r+.015,r+.075,20,1,0,Math.PI);const m=add(g,archM);m.rotation.y=s*Math.PI/2;m.position.set(s*(hbAt(z,1)+.035),r,z)}
+  // engine bay: black tray, teal intake pipes and chrome plenum under louvres
+  add(tbox(-.66,.66,.7,.74,.16,1.04),D);
   const teal=M('teal',()=>new THREE.MeshStandardMaterial({color:0x1fd6c8,emissive:0x0d6a64,roughness:.3,metalness:.6}));
-  for(const z of[.28,.46,.64,.82]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,10).rotateZ(Math.PI/2),teal);p.position.set(0,.72,z);body.add(p)}
-  for(const z of[.19,.37,.55,.73,.91])add(tbox(-.66,.66,.74,.765,z-.035,z+.035),darkMat());
-  add(tbox(-.24,.24,.72,.86,.42,.86,.03),chromeMat());for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.06,10),darkMat());t.position.set(-.13+(i%3)*.13,.89,.52+(i>2?.22:0));body.add(t)}
-  // rear fascia
-  add(tbox(-.84,.84,.3,.58,-.016,.01),darkMat());const sp=add(new THREE.PlaneGeometry(.5,.07),new THREE.MeshBasicMaterial({map:stripeTex,transparent:true}));sp.position.set(-.55,.625,-.012);sp.rotation.y=Math.PI;
-  for(const [tx,x] of[['IVER RACING',-.52],['TURBO NITE',.52]]){const d=add(new THREE.PlaneGeometry(.42,.07),new THREE.MeshBasicMaterial({map:decalTex(tx,'#202028'),transparent:true}));d.position.set(x,.255,-.012);d.rotation.y=Math.PI}
-  const tm=tailMats();addLights(body,[[-.64,.44,.105],[-.36,.44,.105],[.36,.44,.105],[.64,.44,.105]],-.026,tm);addPlate(body,0,.24,-.004,o.pt);
-  add(tbox(-.72,.72,.08,.18,-.02,.25),darkMat());for(const x of[-.5,-.25,0,.25,.5])add(tbox(x-.012,x+.012,.06,.18,-.03,.2),darkMat());
-  const fl=addExhaust(body,[[-.37,.12,0],[-.21,.12,0],[.21,.12,0],[.37,.12,0]],tm);
-  // wing, struts, aerial
-  for(const s of[-1,1]){add(tbox(s>0?.9:-.97,s>0?.97:-.9,.68,1.1,0,.46,.0,.08,.06),P);add(tbox(s*.45-.03,s*.45+.03,.74,1.03,.15,.32),darkMat())}
-  add(tbox(-.97,.97,1.02,1.085,.02,.44,0,.02,.06),P);add(tbox(-.97,.97,1.085,1.093,.03,.1),Ac);
-  const ae=new THREE.Mesh(new THREE.CylinderGeometry(.006,.008,.6,4),darkMat());ae.position.set(-.48,1.02,.3);body.add(ae);
-  for(const [x,z,r,w,front] of[[-.94,.56,.35,.34,0],[.94,.56,.35,.34,0],[-.88,2.2,.32,.26,1],[.88,2.2,.32,.26,1]]){const g=wheel(r,w,Math.sign(x));g.position.set(x,r,z);g.userData.front=front;wh.push(g)}
-  return{body,wheels:wh,flames:fl,tm,h:1.1,len:2.88}}
+  for(const z of[.28,.46,.64,.82]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,10).rotateZ(Math.PI/2),teal);p.position.set(0,.77,z);body.add(p)}
+  for(const z of[.19,.37,.55,.73,.91])add(tbox(-.67,.67,.8,.82,z-.035,z+.035),D);
+  add(tbox(-.24,.24,.76,.9,.42,.86,.03),chromeMat());for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.06,10),D);t.position.set(-.13+(i%3)*.13,.93,.52+(i>2?.22:0));body.add(t)}
+  // rear fascia: black light band, decals, plate, diffuser, exhausts
+  add(loft([[-.022],[.01]],([z])=>[[-.86,.29,z],[-.89,.58,z],[.89,.58,z],[.86,.29,z]]),D);
+  const sp=add(new THREE.PlaneGeometry(.5,.07),new THREE.MeshBasicMaterial({map:stripeTex,transparent:true}));sp.position.set(-.55,.62,-.004);sp.rotation.y=Math.PI;
+  for(const [tx,x] of[['IVER RACING',-.52],['TURBO NITE',.52]]){const d=add(new THREE.PlaneGeometry(.42,.07),new THREE.MeshBasicMaterial({map:decalTex(tx,'#202028'),transparent:true}));d.position.set(x,.235,-.004);d.rotation.y=Math.PI}
+  const tm=tailMats();addLights(body,[[-.64,.44,.105],[-.36,.44,.105],[.36,.44,.105],[.64,.44,.105]],-.03,tm);addPlate(body,0,.225,-.006,o.pt);
+  add(tbox(-.78,.78,.07,.155,-.05,.3),D);for(const x of[-.54,-.27,0,.27,.54])add(tbox(x-.012,x+.012,.05,.155,-.06,.22),D);
+  const fl=addExhaust(body,[[-.37,.11,0],[-.21,.11,0],[.21,.11,0],[.37,.11,0]],tm);
+  // wing: endplates, swan-neck struts, accent strip; aerial
+  for(const s of[-1,1]){add(tbox(s>0?.92:-.965,s>0?.965:-.92,.98,1.17,-.05,.47,0,.12,.1),P);add(tbox(s>0?.92:-.965,s>0?.965:-.92,.95,.99,.02,.4),Ac);add(tbox(s*.45-.03,s*.45+.03,.78,1.06,.12,.3,0,.03,.03),D)}
+  add(tbox(-.97,.97,1.05,1.115,-.02,.44,0,.02,.08),P);add(tbox(-.97,.97,1.115,1.124,-.01,.08),Ac);
+  const ae=new THREE.Mesh(new THREE.CylinderGeometry(.006,.008,.6,4),D);ae.position.set(-.5,1.13,1.25);ae.rotation.x=-.25;body.add(ae);
+  for(const [x,z,r,w,front] of[[-.95,.56,.35,.34,0],[.95,.56,.35,.34,0],[-.9,2.2,.32,.26,1],[.9,2.2,.32,.26,1]]){const g=wheel(r,w,Math.sign(x));g.position.set(x,r,z);g.userData.front=front;wh.push(g)}
+  return{body,wheels:wh,flames:fl,tm,h:1.13,len:2.92}}
 function genericCar(id,c,a,o,MODELS){const Mo=MODELS[id],body=new THREE.Group(),wh=[],tm=tailMats();
   const parts=Mo.parts(c,a,{ph:0,hc:o.hc,sc:o.sc,pt:o.pt}),G='#141418';
   const matFor=col=>{if(col===c)return paintMat(c);if(col===a)return paintMat(a);if(col==='#101828')return glassMat();if(col===G||col==='#151515')return tyreMat();

@@ -175,7 +175,7 @@ tr.me{background:rgba(255,201,60,.15)}
       <div><strong>Bolts</strong>Grab gold bolts to unlock new cars in the Garage.</div>
     </div>
     <div class="best" id="best"></div>
-    <div class="ver">Version 10</div>
+    <div class="ver">Version 11</div>
   </div>
 </div>
 <div class="ov" id="garage" hidden>
@@ -904,7 +904,7 @@ $('musicBtn').onclick=()=>{initAudio();save.music=!save.music;store();musBtn()};
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})},true);
 
 /* ---------- drivers: avatars, podium, standings, leaderboard ---------- */
-const APP_VER=10;
+const APP_VER=11;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SKIN=['#ffe0c4','#f7c9a0','#e0a878','#c68650','#9a5f34','#6b3f22'];
 const HAIRCOL=['#1d1410','#5a3519','#c8892c','#f2d36b','#c8431f','#2a7bff','#25b46e','#ff5ab4','#f2f2f2','#8f3fff'];
