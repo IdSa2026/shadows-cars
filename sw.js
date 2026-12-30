@@ -1,6 +1,6 @@
 // Shadows Cars offline cache. Change VERSION to push an update to installed copies.
-const VERSION='shadows-cars-v9';
-const FILES=["./", "index.html", "manifest.webmanifest", "fonts/bungee.woff2", "fonts/black-ops-one.woff2", "fonts/press-start-2p.woff2", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+const VERSION='shadows-cars-v10';
+const FILES=["./", "index.html", "manifest.webmanifest", "fonts/bungee.woff2", "fonts/black-ops-one.woff2", "fonts/press-start-2p.woff2", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "world3d.js", "vendor/jsm/objects/Reflector.js", "vendor/jsm/postprocessing/EffectComposer.js", "vendor/jsm/postprocessing/MaskPass.js", "vendor/jsm/postprocessing/OutputPass.js", "vendor/jsm/postprocessing/Pass.js", "vendor/jsm/postprocessing/RenderPass.js", "vendor/jsm/postprocessing/ShaderPass.js", "vendor/jsm/postprocessing/UnrealBloomPass.js", "vendor/jsm/shaders/CopyShader.js", "vendor/jsm/shaders/LuminosityHighPassShader.js", "vendor/jsm/shaders/OutputShader.js", "vendor/jsm/utils/BufferGeometryUtils.js", "vendor/three.module.min.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
